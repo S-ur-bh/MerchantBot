@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+
+# Configuration
+.env
+.antigravity
+# Local Development Files (not needed in deployment)
+judge_simulator.py
+bot.py
+load_dataset.py
+quick_load.py
+challenge-brief.md
+challenge-testing-brief.md
+vera-project-analysis.md
+engagement-design.md
+engagement-research.md
+magicpin AI Challenge _ Build Vera Better.html
+magicpin AI Challenge _ Build Vera Better_files/
+examples/
+expanded/
+
+# OS
+.DS_Store
+Thumbs.db

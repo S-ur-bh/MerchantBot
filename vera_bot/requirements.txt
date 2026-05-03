@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+openai>=1.30.0          # Used for OpenRouter (OpenAI-compatible API)
+anthropic>=0.25.0       # Direct Anthropic support
+google-generativeai     # Google Gemini support
+pydantic>=2.0
+python-dotenv
+loguru
+tenacity
+httpx

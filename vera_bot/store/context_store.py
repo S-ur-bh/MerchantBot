@@ -14,13 +14,19 @@ class ContextStore:
         self._lock = RLock()
 
     def put(self, scope: str, context_id: str, version: int, payload: dict) -> bool:
-        """Store a context payload.  Returns True if stored, False if stale/duplicate."""
+        """Store a context payload.  Returns True if stored/idempotent, False if stale."""
         key = (scope, context_id)
         with self._lock:
             current = self._store.get(key)
-            if current and current["version"] >= version:
-                logger.debug(f"Stale context ignored: {scope}/{context_id} v{version} <= current v{current['version']}")
+            if current and current["version"] > version:
+                logger.debug(f"Stale context ignored: {scope}/{context_id} v{version} < current v{current['version']}")
                 return False
+            
+            # If version is the same, it's a no-op but still "accepted" (idempotent)
+            if current and current["version"] == version:
+                logger.debug(f"Idempotent context push: {scope}/{context_id} v{version} already exists")
+                return True
+
             self._store[key] = {"version": version, "payload": payload}
             logger.info(f"Context stored: {scope}/{context_id} v{version}")
             return True

@@ -52,8 +52,8 @@ def is_auto_reply(message: str, conversation_history: list[dict] | None = None) 
             for t in conversation_history
             if t.get("role") == "merchant"
         ]
-        if prior_merchant_msgs.count(message.strip()) >= 1:
-            # If they've sent the exact same message before → auto-reply
+        if prior_merchant_msgs.count(message.strip()) >= 2:
+            # If they've sent the exact same message 2 times before (total 3 times) → auto-reply
             return True
 
     return False

@@ -232,8 +232,23 @@ def _format_digest_for_trigger(digest: list[dict], trigger: dict) -> str:
     """Select the most relevant digest items for this trigger."""
     if not digest:
         return "None"
+    
+    payload = trigger.get("payload", {})
+    
+    # 1. Check for explicit item ID in payload (from testing brief)
+    top_item_id = payload.get("top_item_id")
+    if top_item_id:
+        match = next((d for d in digest if d.get("id") == top_item_id), None)
+        if match:
+            return _format_digest_items([match])
+            
+    # 2. Check for explicit item object in payload (from challenge brief example)
+    top_item = payload.get("top_item")
+    if isinstance(top_item, dict):
+        return _format_digest_items([top_item])
+
+    # 3. Fallback to kind-based filtering
     kind = trigger.get("kind", "")
-    # Prefer items by kind relevance
     kind_map = {
         "research_digest": "research",
         "regulation_change": "compliance",
@@ -245,6 +260,8 @@ def _format_digest_for_trigger(digest: list[dict], trigger: dict) -> str:
         relevant = [d for d in digest if d.get("kind") == preferred_kind]
         if relevant:
             return _format_digest_items(relevant[:2])
+            
+    # 4. Global fallback: return top 2
     return _format_digest_items(digest[:2])
 
 

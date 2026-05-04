@@ -134,7 +134,14 @@ async def context_push(request: Request):
     """
     body = await request.json()
     result = handle_context(body, ctx_store)
-    status_code = 200 if result.get("accepted") else 409
+    
+    if result.get("accepted"):
+        status_code = 200
+    elif "required" in result.get("reason", "") or "Invalid scope" in result.get("reason", ""):
+        status_code = 400
+    else:
+        status_code = 409 # Stale version
+        
     return JSONResponse(status_code=status_code, content=result)
 
 

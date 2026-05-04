@@ -12,17 +12,17 @@ from engine.composer import compose
 
 
 # Maximum number of triggers to process per tick
-MAX_TRIGGERS_PER_TICK = 10
+MAX_TRIGGERS_PER_TICK = 20
 
 
-def _is_expired(trigger: dict) -> bool:
-    """True if the trigger's expires_at is in the past."""
+def _is_expired(trigger: dict, now: datetime) -> bool:
+    """True if the trigger's expires_at is in the past relative to 'now'."""
     expires_at = trigger.get("expires_at")
     if not expires_at:
         return False
     try:
         exp = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
-        return exp < datetime.now(timezone.utc)
+        return exp < now
     except Exception:
         return False
 
@@ -42,6 +42,7 @@ async def handle_tick(body: dict, ctx_store: ContextStore,
     
     Expected body:
     {
+        "now": "2026-04-26T10:35:00Z",
         "available_triggers": ["trigger_id_1", "trigger_id_2", ...]
     }
     
@@ -49,12 +50,22 @@ async def handle_tick(body: dict, ctx_store: ContextStore,
     """
     t_start = time.perf_counter()
     available_trigger_ids: list[str] = body.get("available_triggers", [])
+    
+    # Parse 'now' from body or use current UTC time
+    now_str = body.get("now")
+    if now_str:
+        try:
+            now_dt = datetime.fromisoformat(now_str.replace("Z", "+00:00"))
+        except ValueError:
+            now_dt = datetime.now(timezone.utc)
+    else:
+        now_dt = datetime.now(timezone.utc)
 
     if not available_trigger_ids:
         logger.info("Tick called with no available triggers")
         return {"actions": []}
 
-    logger.info(f"Tick: {len(available_trigger_ids)} triggers to evaluate")
+    logger.info(f"Tick: {len(available_trigger_ids)} triggers to evaluate | now={now_dt.isoformat()}")
 
     # ── 1. Collect and sort triggers ────────────────────────────────────────
     triggers_to_process: list[dict] = []
@@ -83,7 +94,7 @@ async def handle_tick(body: dict, ctx_store: ContextStore,
         urgency = trigger.get("urgency", 2)
         kind = trigger.get("kind", "generic")
 
-        if _is_expired(trigger):
+        if _is_expired(trigger, now_dt):
             continue
         if suppression.is_suppressed(suppression_key):
             continue
